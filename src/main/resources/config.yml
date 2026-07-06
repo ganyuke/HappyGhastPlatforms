@@ -1,0 +1,11 @@
+# Checks imposed by the plugin before a Happy Ghast can be built on
+build-restrictions:
+  # Tolerance for ghast's rotation as it settles (in degrees)
+  ghast-direction-tolerance: 0.0
+  # Tolerance for a player's distance from the Ghast's top surface to
+  # determine if they are standing on the Ghast (in blocks)
+  player-horizontal-tolerance: 0.3
+  player-vertical-tolerance: 0.5
+
+# Show a hint on the action bar on a failed build attempt
+action-bar-hints: true

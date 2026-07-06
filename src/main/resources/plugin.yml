@@ -1,0 +1,16 @@
+name: HappyGhastPlatforms
+description: $description
+prefix: HappyGhastPlatforms
+version: '${version}'
+
+main: io.github.ganyuke.happyghastplatforms.HappyGhastPlatforms
+api-version: '1.21.6'
+load: POSTWORLD
+
+authors: [ ganyuke ]
+website: https://github.com/ganyuke/HappyGhastPlatforms
+
+permissions:
+  happyghastplatforms.build:
+    description: Place blocks on a Happy Ghast
+    default: true
