@@ -2,20 +2,16 @@
 // SPDX-License-Identifier: LGPL-3.0
 package io.github.ganyuke.happyghastplatforms.util;
 
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.BlockData;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
-import org.bukkit.util.VoxelShape;
 
 public final class GhastUtil {
     public static boolean isEligibleGhast(HappyGhast ghast) {
@@ -85,14 +81,26 @@ public final class GhastUtil {
         return new SnapDeltas(Math.round(box.getMinX()) - box.getMinX(), floor(box.getMaxY()) - box.getMaxY(), Math.round(box.getMinZ()) - box.getMinZ());
     }
 
-    public static Block resolvePlacementBlockAtPoint(HappyGhast ghast, Vector hitWorld) {
-        return resolvePlacementBlockForBox(ghast.getWorld(), ghast.getBoundingBox(), hitWorld);
+    public static PlacementTarget resolvePlacementTargetAtPoint(HappyGhast ghast, Vector hitWorld) {
+        return resolvePlacementTargetForBox(ghast.getWorld(), ghast.getBoundingBox(), hitWorld);
     }
 
-    private static Block resolvePlacementBlockForBox(World world, BoundingBox box, Vector hitWorld) {
+    private static PlacementTarget resolvePlacementTargetForBox(World world, BoundingBox box, Vector hitWorld) {
         BlockFace face = nearestExteriorFace(box, hitWorld);
-        if (isSupportedPlacementFace(face)) return exteriorBlockForFace(world, box, face, hitWorld);
-        return null;
+        if (!isSupportedPlacementFace(face)) {
+            return null;
+        }
+
+        Block block = exteriorBlockForFace(world, box, face, hitWorld);
+        return new PlacementTarget(block, face, clampHitToBlock(block, hitWorld));
+    }
+
+    private static Vector clampHitToBlock(Block block, Vector hitWorld) {
+        return new Vector(
+                Math.clamp(hitWorld.getX(), block.getX(), block.getX() + 1.0),
+                Math.clamp(hitWorld.getY(), block.getY(), block.getY() + 1.0),
+                Math.clamp(hitWorld.getZ(), block.getZ(), block.getZ() + 1.0)
+        );
     }
 
     private static boolean footprintCollides(World world, BoundingBox box) {
@@ -191,36 +199,10 @@ public final class GhastUtil {
         return (int) Math.floor(value);
     }
 
-    public static boolean canPlaceBlock(Block block, BlockData placementData, HappyGhast platformGhast) {
-        if (!block.canPlace(placementData)) {
-            return false;
-        }
-
-        VoxelShape collisionShape = placementData.getCollisionShape(block.getLocation());
-        if (collisionShape.getBoundingBoxes().isEmpty()) {
-            return true;
-        }
-
-        Location center = block.getLocation().add(0.5, 0.5, 0.5);
-        for (Entity entity : block.getWorld().getNearbyEntities(center, 1.0, 1.0, 1.0)) {
-            if (!entity.isValid()) {
-                continue;
-            }
-            if (platformGhast != null && entity.getUniqueId().equals(platformGhast.getUniqueId())) {
-                continue;
-            }
-            if (entity instanceof Player player && player.getGameMode() == GameMode.SPECTATOR) {
-                continue;
-            }
-            BoundingBox entityBox = entity.getBoundingBox().clone().shift(-block.getX(), -block.getY(), -block.getZ());
-            if (collisionShape.overlaps(entityBox)) {
-                return false;
-            }
-        }
-        return true;
+    public record GridSnap(Location snappedLocation, boolean blocked) {
     }
 
-    public record GridSnap(Location snappedLocation, boolean blocked) {
+    public record PlacementTarget(Block block, BlockFace clickedFace, Vector hitWorld) {
     }
 
     private record SnapDeltas(double deltaX, double deltaY, double deltaZ) {
